@@ -5,6 +5,9 @@ def play_ai_vs_human():
 
     print(game)
 
+    
+    print(game.legal_moves())
+
 
 def main():
     play_ai_vs_human()
