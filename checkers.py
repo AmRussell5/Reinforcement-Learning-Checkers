@@ -101,14 +101,98 @@ class Checkers:
 
         return list(set(moves))
 
-    def make_move(self, move):
-        """
-        TODO: check if move is legal, return new game state after current player moves, and switch player
-        TODO: if move chosen by player skips over opponent's piece, opponent's piece gets discarded and 
-            game needs to check if the current player's piece can keep skipping over opponent's piece until
+    def in_bounds(self, row, col):
+        """ returns True if (row, col) is a square on the board """
+        return 0 <= row < ROWS and 0 <= col < COLS
 
+    def direction(self, player):
+        """ returns the row step a non-king piece of player moves in """
+        # PLAYER_1 starts at the top and moves down the board (row increases),
+        # PLAYER_2 starts at the bottom and moves up the board (row decreases)
+        return 1 if player == PLAYER_1 else -1
+
+    def jumps_from(self, board, row, col, player):
+        """ returns list of (row, col, (opponent row, opponent col)) jumps available
+            to the piece at board[row][col], in the same format as legal_moves()
         """
-        pass
+        opponent = PLAYER_2 if player == PLAYER_1 else PLAYER_1
+        direction = self.direction(player)
+        jumps = []
+        for col_step in (-1, 1):
+            opponent_row, opponent_col = row + direction, col + col_step
+            jump_row, jump_col = row + 2 * direction, col + 2 * col_step
+            # jump_row/jump_col in bounds implies opponent_row/opponent_col is too
+            if (self.in_bounds(jump_row, jump_col) and
+                board[opponent_row][opponent_col] == opponent and
+                board[jump_row][jump_col] == EMPTY_BLACK):
+                jumps.append((jump_row, jump_col, (opponent_row, opponent_col)))
+        return jumps
+
+    def find_source(self, move):
+        """ returns (row, col) of the piece that makes move, or None if no such piece
+            moves are stored as destinations only, so the starting square is worked
+            out from the destination and, for jumps, the position of the jumped piece
+        """
+        to_row, to_col, opponent = move
+        if opponent is not None:
+            # the piece started on the square diagonally behind the jumped piece
+            return 2 * opponent[0] - to_row, 2 * opponent[1] - to_col
+
+        # a non-jumping move starts one square diagonally behind the destination
+        from_row = to_row - self.direction(self.player)
+        candidates = [(from_row, from_col) for from_col in (to_col - 1, to_col + 1)
+                      if self.in_bounds(from_row, from_col) and
+                      self.board[from_row][from_col] == self.player]
+        # two pieces can reach the same square, but a move does not record which one
+        # moved, so the first candidate is used
+        return candidates[0] if candidates else None
+
+    def make_move(self, move):
+        """ returns a new Checkers game state after the current player makes move, with
+            the turn switched to the other player. self is not modified.
+                move: a legal move as returned by legal_moves(), (row, col, (opponent row, opponent col))
+                    where (row, col) is the destination square and the last element is the
+                    opponent piece being jumped, or None if the move does not jump
+            Raises ValueError if move is not a legal move for the current player.
+            If the move jumps an opponent piece, the jumped piece is removed and any further
+            jumps available to the same piece are made automatically, so the returned state
+            never has a half finished jump sequence.
+        """
+        if len(move) != 3:
+            raise ValueError(f"a move is (row, col, opponent) but got {move!r}")
+        move = (move[0], move[1], None if move[2] is None else tuple(move[2]))
+        if move not in self.legal_moves():
+            raise ValueError(f"{move} is not a legal move for player {self.player}")
+
+        from_row, from_col = self.find_source(move)
+        if from_row is None:
+            raise ValueError(f"could not find the piece that makes move {move}")
+        to_row, to_col, opponent = move
+
+        board = [row.copy() for row in self.board]
+        board[to_row][to_col] = board[from_row][from_col]
+        board[from_row][from_col] = EMPTY_BLACK
+
+        if opponent is not None:
+            board[opponent[0]][opponent[1]] = EMPTY_BLACK
+
+            # a piece that jumped keeps jumping while it has another jump available
+            row, col = to_row, to_col
+            while True:
+                jumps = self.jumps_from(board, row, col, self.player)
+                if not jumps:
+                    break
+                # multiple jumps can be available but a move does not record a choice,
+                # so the first one found is taken
+                jump_row, jump_col, (opponent_row, opponent_col) = jumps[0]
+                board[jump_row][jump_col] = board[row][col]
+                board[row][col] = EMPTY_BLACK
+                board[opponent_row][opponent_col] = EMPTY_BLACK
+                row, col = jump_row, jump_col
+
+        # TODO: promote a piece to a king when it reaches the far side of the board
+        next_player = PLAYER_2 if self.player == PLAYER_1 else PLAYER_1
+        return Checkers(board=board, player=next_player)
 
     def winner(self):
         # TODO: checks if opponent has no more pieces
