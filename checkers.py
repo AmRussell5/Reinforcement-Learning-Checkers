@@ -50,6 +50,7 @@ class Checkers:
         
         """
         moves = []
+        jumped_moves = []
         for row in range(ROWS):
             for col in range(COLS):
                 if self.player == PLAYER_1 and self.board[row][col] == PLAYER_1: # checks PLAYER 1 legal moves
@@ -66,13 +67,13 @@ class Checkers:
                         (self.board[row + 1][col + 1] == PLAYER_2) and 
                         (self.board[row + 2][col + 2] == EMPTY_BLACK)):
                         # can jump opponent piece can move down right
-                        moves.append((row + 2, col + 2, (row + 1, col + 1)))
+                        jumped_moves.append((row + 2, col + 2, (row + 1, col + 1)))
 
                     if ((row < ROWS - 2 and col > 1) and 
                         (self.board[row + 1][col - 1] == PLAYER_2) and
                         (self.board[row + 2][col - 2] == EMPTY_BLACK)):
                         # can jump opponent piece and move down left
-                        moves.append((row + 2, col - 2, (row + 1, col - 1)))
+                        jumped_moves.append((row + 2, col - 2, (row + 1, col - 1)))
 
                 elif self.player == PLAYER_2 and self.board[row][col] == PLAYER_2:
                     # checks empty diagonals
@@ -88,16 +89,17 @@ class Checkers:
                         (self.board[row - 1][col + 1] == PLAYER_1) and 
                         (self.board[row - 2][col + 2] == EMPTY_BLACK)):
                         # can jump opponent piece can move up right
-                        moves.append((row - 2, col + 2, (row - 1, col + 1)))
+                        jumped_moves.append((row - 2, col + 2, (row - 1, col + 1)))
 
                     if ((row > 1 and col > 1) and 
                         (self.board[row - 1][col - 1] == PLAYER_1) and
                         (self.board[row - 2][col - 2] == EMPTY_BLACK)):
                         # can jump opponent piece and move up left
-                        moves.append((row - 2, col - 2, (row - 1, col - 1)))
+                        jumped_moves.append((row - 2, col - 2, (row - 1, col - 1)))
 
-        # TODO: when player has opportunity to jump an opponent's piece they MUST do so. If multiple
-            # jump opportunities, player given the choice over which opportunity
+        # when player has opportunity to jump an opponent's piece they MUST do so. If multiple jump opportunities, player given the choice over which opportunity
+        if(len(jumped_moves) > 0):
+            return list(set(jumped_moves))
 
         return list(set(moves))
 
@@ -195,8 +197,13 @@ class Checkers:
         return Checkers(board=board, player=next_player)
 
     def winner(self):
-        # TODO: checks if opponent has no more pieces
-        pass
+        # checks if opponent has no more pieces
+        for row in range(ROWS):
+            for col in range(COLS):
+                if self.player == PLAYER_1 and self.board[row][col] == PLAYER_2: return False
+                if self.player == PLAYER_2 and self.board[row][col] == PLAYER_1: return False
+        
+        return True
 
     def is_terminal(self):
         # TODO: game ends if someone wins or there are no legal moves
