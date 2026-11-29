@@ -206,8 +206,21 @@ class Checkers:
         return True
 
     def is_terminal(self):
-        # TODO: game ends if someone wins or there are no legal moves
-        pass
+        """ game ends if someone wins or there are no legal moves 
+                returns 0 if game is NOT terminal (game continues)
+                returns 1 if self.player wins (game ends)
+                returns 2 if there is a tie (current player and opponent have no more legal moves)
+            """
+        if self.winner(): return 1
+
+        next_game = Checkers(self.board, PLAYER_1 if self.player == PLAYER_2 else PLAYER_2)
+        
+        if len(self.legal_moves()) == 0 and len(next_game.legal_moves()) == 0:
+            return 2
+        
+        return 0
+
+
 
     def __str__(self): 
         # TODO: Change appearance of board, its hard to read/understand
