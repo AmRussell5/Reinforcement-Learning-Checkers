@@ -1,25 +1,19 @@
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
 ROWS = 8                # number of rows on the board
 COLS = 8                # number of columns on the board
 PLAYER_1 = 1            # a regular (non-king) piece belonging to player 1 (starts at top)
 PLAYER_2 = 2            # a regular (non-king) piece belonging to player 2 (starts at bottom)
-KING_1 = 3              # a PLAYER_1 piece that has been promoted to a king  # McKinleys work
-KING_2 = 4              # a PLAYER_2 piece that has been promoted to a king  # McKinleys work
+KING_1 = 3              # a PLAYER_1 piece that has been promoted to a king 
+KING_2 = 4              # a PLAYER_2 piece that has been promoted to a king
 EMPTY_BLACK = "BLACK"   # empty black square on board (the only squares pieces can use)
 EMPTY_WHITE = "WHITE"   # empty white square on board (never used by pieces)
-DRAW = 0                # value returned by result() when the game is a draw  # McKinleys work
+DRAW = 0                # value returned by result() when the game is a draw 
 
-# Game is a draw after this many plies (half-moves) in a row with no capture and no
-# non-king piece moved (the standard "40 moves each" rule). Guarantees games end.
-NO_PROGRESS_LIMIT = 80  # McKinleys work
+# Game is a draw after this many half-moves in a row with no capture and no non-king piece moved ("40 moves each" rule)
+# guarantees game ends
+NO_PROGRESS_LIMIT = 80 
 
-
-# ---------------------------------------------------------------------------
-# Small helper functions that work on pieces / players
-# ---------------------------------------------------------------------------
-def owner(piece):  # McKinleys work
+# helper functions
+def owner(piece): 
     """ returns PLAYER_1 or PLAYER_2 depending on who owns piece (man or king),
         or None if piece is an empty square """
     if piece in (PLAYER_1, KING_1):    # player 1's man or king
@@ -29,24 +23,21 @@ def owner(piece):  # McKinleys work
     return None                        # EMPTY_BLACK / EMPTY_WHITE belong to nobody
 
 
-def is_king(piece):  # McKinleys work
+def is_king(piece):
     """ returns True if piece is a king (of either player) """
     return piece in (KING_1, KING_2)
 
 
-def other(player):  # McKinleys work
+def other(player):
     """ returns the opponent of player """
     return PLAYER_2 if player == PLAYER_1 else PLAYER_1
 
 
-# ---------------------------------------------------------------------------
-# The game
-# ---------------------------------------------------------------------------
 class Checkers:
-    def __init__(self, board=None, player=PLAYER_1, no_progress=0):  # McKinleys work (no_progress + new board setup)
+    def __init__(self, board=None, player=PLAYER_1, no_progress=0):
         """ board: 8x8 list of lists, or None for the starting position
             player: whose turn it is
-            no_progress: plies since the last capture or non-king move (for the draw rule)
+            no_progress: current player's moves since the last capture or non-king move (for the draw rule)
         """
         if board is None:
             # build the starting position
@@ -69,9 +60,8 @@ class Checkers:
             self.board = [row.copy() for row in board]
 
         self.player = player            # whose turn it is
-        self.no_progress = no_progress  # counter used by the draw rule  # McKinleys work
+        self.no_progress = no_progress  # counter used by the draw rule
 
-    # ------------------------------------------------------------------ helpers
 
     def in_bounds(self, row, col):
         """ returns True if (row, col) is a square on the board """
@@ -83,20 +73,19 @@ class Checkers:
         # PLAYER_2 starts at the bottom and moves up the board (row decreases)
         return 1 if player == PLAYER_1 else -1
 
-    def king_row(self, player):  # McKinleys work
+    def king_row(self, player):
         """ returns the row where a non-king piece of player is promoted to a king """
         # player 1 moves down so promotes on the bottom row, player 2 on the top row
         return ROWS - 1 if player == PLAYER_1 else 0
 
-    def row_steps(self, piece):  # McKinleys work
+    def row_steps(self, piece): 
         """ returns the row steps piece may move in: both ways for kings, forward only otherwise """
         if is_king(piece):
             return (-1, 1)                          # kings go up or down
         return (self.direction(owner(piece)),)      # regular pieces only go forward
 
-    # ------------------------------------------------------------- move making
 
-    def jump_paths(self, board, row, col, piece):  # McKinleys work
+    def jump_paths(self, board, row, col, piece): 
         """ returns every complete jump sequence available to piece standing on (row, col),
             as a list of paths. Each path is a list of the squares landed on, in order,
             not including the starting square.
@@ -135,7 +124,7 @@ class Checkers:
                     paths.append([(jump_row, jump_col)] + tail)
         return paths
 
-    def legal_moves(self):  # McKinleys work (rewritten: kings, multi-jumps, new move format)
+    def legal_moves(self):
         """ returns list of legal moves for the current player.
             A move is a tuple of squares ((row, col), (row, col), ...):
                 first square: where the piece starts
@@ -154,13 +143,13 @@ class Checkers:
                 if owner(piece) != self.player:
                     continue    # empty square or the opponent's piece, skip
 
-                # --- jumps: empty this piece's square, search for chains, then put it back
+                # jumps: empty this piece's square, search for chains, then put it back
                 board[row][col] = EMPTY_BLACK
                 for path in self.jump_paths(board, row, col, piece):
                     jumps.append(((row, col),) + tuple(path))   # start square + landing squares
                 board[row][col] = piece
 
-                # --- normal one-square moves onto empty squares
+                # normal one-square moves onto empty squares
                 for row_step in self.row_steps(piece):
                     for col_step in (-1, 1):
                         new_row, new_col = row + row_step, col + col_step
@@ -170,7 +159,7 @@ class Checkers:
         # when a player has the opportunity to jump they MUST do so
         return jumps if jumps else steps
 
-    def make_move(self, move):  # McKinleys work (rewritten: kings, promotion, draw counter)
+    def make_move(self, move):
         """ returns a new Checkers state after the current player makes move, with the turn
             switched to the other player. self is not modified.
                 move: a legal move as returned by legal_moves()
@@ -210,9 +199,7 @@ class Checkers:
         # return the new state with the turn passed to the other player
         return Checkers(board=board, player=other(self.player), no_progress=no_progress)
 
-    # ------------------------------------------------------------- game status
-
-    def result(self):  # McKinleys work
+    def result(self):
         """ returns None if the game is still going, otherwise
                 PLAYER_1 or PLAYER_2: that player won
                 DRAW: the game is a draw
@@ -224,32 +211,18 @@ class Checkers:
             return DRAW                     # too long without a capture or man move
         return None                         # game continues
 
-    def is_terminal(self):  # McKinleys work (rewritten to use result())
+    def is_terminal(self):
         """ returns True if the game is over (win, loss or draw) """
         return self.result() is not None
 
-    def winner(self):  # McKinleys work (rewritten to use result())
+    def winner(self):
         """ returns PLAYER_1 or PLAYER_2 if that player has won, otherwise None
             (None means the game is still going OR it is a draw; use result() to tell apart)
         """
         res = self.result()
         return res if res in (PLAYER_1, PLAYER_2) else None
 
-    def count_pieces(self, player):  # McKinleys work
-        """ returns (number of men, number of kings) belonging to player """
-        men = kings = 0
-        for row in self.board:
-            for piece in row:
-                if owner(piece) == player:      # only count this player's pieces
-                    if is_king(piece):
-                        kings += 1
-                    else:
-                        men += 1
-        return men, kings
-
-    # ----------------------------------------------------------------- display
-
-    def __str__(self):  # McKinleys work (new, easier to read board)
+    def __str__(self):
         # x / o are men, X / O are kings, "." is an empty square pieces can use
         symbols = {EMPTY_BLACK: ".", EMPTY_WHITE: " ", PLAYER_1: "x", PLAYER_2: "o",
                    KING_1: "X", KING_2: "O"}
