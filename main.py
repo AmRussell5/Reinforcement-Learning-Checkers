@@ -18,7 +18,7 @@ def ask_human_move(game):
     """ shows the legal moves as a numbered list and returns the one the person picks,
         or None if they type q to quit """
     moves = game.legal_moves()
-    print("Your legal moves (captures are mandatory):")
+    print("Your legal moves, captures are mandatory (row, col):")
     for i, move in enumerate(moves, start=1):       # number the moves starting from 1
         print(f"  {i}: {move_to_str(move)}")
     while True:     # keep asking until we get a valid answer
@@ -41,11 +41,11 @@ def print_result(game):
 
 def play_ai_vs_human(human=PLAYER_1):
     # TODO: replace random_move with the Minimax / TD-learning AI
-    game = Checkers()       # start a new game
-    ai = other(human)       # the AI plays whichever side the human isn't
+    game = Checkers()
+    ai = other(human)
     symbol = {PLAYER_1: "x/X", PLAYER_2: "o/O"}
     print(f"You are player {human} ({symbol[human]}). The AI is player {ai} ({symbol[ai]}).")
-    print("Player 1 (x) starts at the top and moves down. Squares are labelled (row,col).")
+    print("Player 1 (x) starts at the top and moves down. Squares are labeled (row, col).")
 
     while not game.is_terminal():       # keep playing until someone wins or it's a draw
         print()
