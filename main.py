@@ -1,6 +1,7 @@
 import random   # used by the random player and the simulations
 
 from checkers import Checkers, PLAYER_1, PLAYER_2, DRAW, other
+from adversarial_search import alphabeta_decision
 
 
 def move_to_str(move):
@@ -39,7 +40,7 @@ def print_result(game):
         print(f"Game over: player {res} wins.")
 
 
-def play_ai_vs_human(human=PLAYER_1):
+def play_ai_vs_human(human=PLAYER_1, depth_limit = 4):
     # TODO: replace random_move with the Minimax / TD-learning AI
     game = Checkers()
     ai = other(human)
@@ -56,8 +57,11 @@ def play_ai_vs_human(human=PLAYER_1):
                 print("Quitting.")
                 return
         else:
-            move = random_move(game)    # AI's turn (swap this line for the real AI later)
+            print(f"AI is thinking...")
+            move, nodes_visited = alphabeta_decision(game, depth_limit) # AI finds best move after search
+            # move = random_move(game)    # AI's turn (swap this line for the real AI later)
             print(f"AI plays: {move_to_str(move)}")
+            print(f"Nodes visited: {nodes_visited}")
         game = game.make_move(move)     # make_move returns the NEW game state
 
     # game is over: show the final board and the result
