@@ -57,7 +57,6 @@ def play_ai_vs_human(human=PLAYER_1, depth_limit = 4):
                 print("Quitting.")
                 return
         else:
-            print(f"AI is thinking...")
             move, nodes_visited = alphabeta_decision(game, depth_limit) # AI finds best move after search
             # move = random_move(game)    # AI's turn (swap this line for the real AI later)
             print(f"AI plays: {move_to_str(move)}")

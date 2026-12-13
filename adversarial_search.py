@@ -1,10 +1,11 @@
-from checkers import ROWS, COLS, KING_1, KING_2, EMPTY_BLACK, EMPTY_WHITE, PLAYER_1, PLAYER_2, is_king, owner
+from checkers import ROWS, COLS, EMPTY_BLACK, EMPTY_WHITE, PLAYER_1, PLAYER_2, is_king, owner
 
 # code follows a lot of HW4 (implemented adversarial searches for Connect Four)
 
 WIN_SCORE = 1000000
 
 def utility(game, depth):
+    # reward faster wins and delay unavoidable losses
     winner = game.winner()
 
     if winner == PLAYER_1:
@@ -17,7 +18,7 @@ def hand_heuristic(game): # a handcrafted heuristic for evaluation against learn
 
     """
         1. reward players with more number of players (and those with king pieces scored higher)
-            ==> 25 pts for regular player | 50 pts for king player
+            ==> 100 pts for regular player | 150 pts for king player
 
         2. reward players closer to the other side of the board (closer to getting kings)
             ==> 3 * number of rows away from "home" row (0 for player 1, 7 for player 2)
@@ -46,30 +47,30 @@ def hand_heuristic(game): # a handcrafted heuristic for evaluation against learn
 
             if piece == EMPTY_BLACK or piece == EMPTY_WHITE:
                 continue
+
+            # evaluates both self and opponent's positions
+            sign = 1 if owner(piece) == PLAYER_1 else -1
             
             # pieces that are kings are more heavily rewarded
             if is_king(piece):
-                score += 50
+                score += sign * 150
             else:
-                score += 25
+                score += sign * 100
 
                 if owner(piece) == PLAYER_1:
-                    score += row * 3
+                    score += sign * (row * 3)
                 else:
-                    score += (7 - row) * 3
+                    score += sign * ((7 - row) * 3)
 
                 if (owner(piece) == PLAYER_1 and row == 0) or (owner(piece) == PLAYER_2 and row == (ROWS - 1)):
-                    score += 10
+                    score += sign * (10)
         
             if (center_row_begin <= row <= center_row_end) and (center_col_begin <= col <= center_col_end):
-                score += 5
+                score += sign * (5)
 
-    if game.player == PLAYER_2:
-        return -score
-    else:
-        return score
+    return score
 
-def alphabeta_decision(game, depth_limit):
+def alphabeta_decision(game, depth_limit, eval_function=hand_heuristic):
     """Choose legal move using alpha-beta pruning
     
     Player 1 maximizes, Player 2 minimizes
@@ -83,7 +84,7 @@ def alphabeta_decision(game, depth_limit):
     
     for move in game.legal_moves():
         child = game.make_move(move)
-        value = alphabeta_value(child, alpha, beta, 1, depth_limit, counter)
+        value = alphabeta_value(child, alpha, beta, 1, depth_limit, counter, eval_function)
 
         if game.player == PLAYER_1 and value > alpha:
             alpha = value
@@ -95,7 +96,7 @@ def alphabeta_decision(game, depth_limit):
     return (best_action, counter[0])
 
 
-def alphabeta_value(game, alpha, beta, depth, depth_limit, counter):
+def alphabeta_value(game, alpha, beta, depth, depth_limit, counter, eval_function):
     """Return the alpha-beta value and count visited nodes.
 
     Check terminal states before the depth cutoff.
@@ -105,13 +106,13 @@ def alphabeta_value(game, alpha, beta, depth, depth_limit, counter):
     if game.is_terminal():
         return utility(game, depth)
     if depth >= depth_limit:
-        return hand_heuristic(game) # CHANGE TO LEARNED EVAL WHEN IMPLEMENTED
+        return eval_function(game)
     
     if game.player == PLAYER_1:
         value = float("-inf")
 
         for move in game.legal_moves():
-            value = max(value, alphabeta_value(game.make_move(move), alpha, beta, depth + 1, depth_limit, counter))
+            value = max(value, alphabeta_value(game.make_move(move), alpha, beta, depth + 1, depth_limit, counter, eval_function))
 
             if value >= beta:
                 return value
@@ -122,7 +123,7 @@ def alphabeta_value(game, alpha, beta, depth, depth_limit, counter):
         value = float("inf")
         
         for move in game.legal_moves():
-            value = min(value, alphabeta_value(game.make_move(move), alpha, beta, depth + 1, depth_limit, counter))
+            value = min(value, alphabeta_value(game.make_move(move), alpha, beta, depth + 1, depth_limit, counter, eval_function))
 
             if value <= alpha:
                 return value
@@ -130,8 +131,3 @@ def alphabeta_value(game, alpha, beta, depth, depth_limit, counter):
             beta = min(beta, value)
 
     return value
-
-
-
- 
-
