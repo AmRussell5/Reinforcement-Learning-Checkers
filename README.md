@@ -10,7 +10,7 @@ This project teaches a computer program to play checkers using reinforcement lea
 ### Repository
 The repository contains:
 1. A complete checkers game engine that enforces the rules of American checkers.
-2. A text-based interface where a human can play against an AI opponent.
+2. A text-based interface where an argument selects who controls player 1: `python main.py human` lets a human play player 1 against the AI, and `python main.py ai` lets the AI control both players (AI vs. AI), so a full game plays itself move by move. Running with no argument prints directions.
 3. The learning agent(s) and the evaluation tools used to measure how well they play (see Project Status).
 
 
