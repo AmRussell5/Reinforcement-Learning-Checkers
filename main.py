@@ -1,9 +1,9 @@
 import random   # used by the random player and the simulations
-import sys      # used to read the command-line argument (human / ai)
+import sys      # used to read the command-line argument (human / ai / rl)
 import time     # used to optionally pause between moves in automatic games
 
 from checkers import Checkers, PLAYER_1, PLAYER_2, DRAW, other
-from adversarial_search import alphabeta_decision
+from adversarial_search import alphabeta_decision, hand_heuristic
 
 
 def move_to_str(move):
@@ -33,10 +33,12 @@ def ask_human_move(game):
         print("That's not a valid choice, try again.")
 
 
-def ai_move(game, depth_limit):
-    """ returns the move the AI chooses for the current player and prints it.
-        This is used for both players when the game is controlled automatically """
-    move, nodes_visited = alphabeta_decision(game, depth_limit) # AI finds best move after search
+def ai_move(game, depth_limit, eval_function=hand_heuristic):
+    """ returns the move the AI chooses for the current player and prints it,
+        searching with eval_function (the hand heuristic by default, or the
+        learned RL evaluation). This is used for both players when the game
+        is controlled automatically """
+    move, nodes_visited = alphabeta_decision(game, depth_limit, eval_function) # AI finds best move after search
     print(f"Player {game.player} plays: {move_to_str(move)}")
     print(f"Nodes visited: {nodes_visited}")
     return move
@@ -51,7 +53,7 @@ def print_result(game):
         print(f"Game over: player {res} wins.")
 
 
-def play_game(human=None, depth_limit=4, delay=0):
+def play_game(human=None, depth_limit=4, delay=0, rl_player=None, learned_eval=None):
     """ plays one game of checkers, printing the board and each move
 
         human: None (the default) means both players are controlled
@@ -61,9 +63,16 @@ def play_game(human=None, depth_limit=4, delay=0):
         depth_limit: how deep the AI searches (alpha-beta)
         delay: seconds to pause after each move (0 = play as fast as
                possible; mainly useful for watching automatic games)
+        rl_player: if set, this player searches with learned_eval (the
+               TD-learned RL evaluation) instead of the hand heuristic;
+               the other player still uses the hand-heuristic AI
     """
     game = Checkers()
-    if human is None:
+    if rl_player is not None:
+        print(f"RL vs AI: player {rl_player} uses the learned RL evaluation, "
+              f"player {other(rl_player)} uses the hand-heuristic AI.")
+        print(f"Alpha-beta search depth: {depth_limit}.")
+    elif human is None:
         print("AI vs AI: both players are controlled automatically.")
         print(f"Alpha-beta search depth: {depth_limit}.")
     else:
@@ -83,7 +92,12 @@ def play_game(human=None, depth_limit=4, delay=0):
                 print("Quitting.")
                 return
         else:
-            move = ai_move(game, depth_limit)   # AI's turn
+            # the RL player searches with the learned evaluation, everyone
+            # else (including the opponent in RL mode) uses the hand heuristic
+            eval_function = learned_eval if (game.player == rl_player
+                                             and learned_eval is not None) \
+                else hand_heuristic
+            move = ai_move(game, depth_limit, eval_function)   # AI's turn
         game = game.make_move(move)     # make_move returns the NEW game state
         move_number += 1
         if delay and not game.is_terminal():
@@ -105,19 +119,42 @@ def play_ai_vs_human(human=PLAYER_1, depth_limit=4):
     play_game(human=human, depth_limit=depth_limit)
 
 
+def play_rl_vs_ai(depth_limit=4, delay=0, weights_path=None):
+    """ plays a game where player 1 uses the learned RL evaluation (loaded
+        from the trained weights) and player 2 uses the hand-heuristic AI.
+        If no trained weights exist yet, prints how to train them instead
+        of starting a game """
+    # check for the weights before importing anything torch-related, so this
+    # message shows up even if PyTorch is not installed yet
+    from pathlib import Path
+    if weights_path is None:
+        weights_path = str(Path(__file__).resolve().with_name("rl_weights.pt"))
+    if not Path(weights_path).exists():
+        print(f"No trained RL weights found at {weights_path}.")
+        print("Train the RL agent first with: python train_rl.py")
+        return
+    # imported here so the human/ai modes do not need PyTorch installed
+    from rl_agent import load_learned_eval
+    learned_eval = load_learned_eval(weights_path)
+    play_game(human=None, depth_limit=depth_limit, delay=delay,
+              rl_player=PLAYER_1, learned_eval=learned_eval)
+
+
 def print_directions():
     """ prints how to choose who controls player 1 """
-    print("Usage: python main.py (human | ai)")
+    print("Usage: python main.py (human | ai | rl)")
     print("Directions: pass one argument to select who controls player 1:")
     print("  python main.py human   player 1 is controlled by a human (you), player 2 by the AI")
     print("  python main.py ai      player 1 is controlled by the AI (both players are AI)")
+    print("  python main.py rl      player 1 is controlled by the RL agent (learned evaluation), player 2 by the AI")
 
 
 def main(argv=None):
-    """ entry point: python main.py (human | ai)
+    """ entry point: python main.py (human | ai | rl)
 
         human: player 1 is controlled by a human, player 2 by the AI
         ai:    both players are controlled automatically by the AI
+        rl:    player 1 uses the learned RL evaluation, player 2 by the AI
         With no argument (or an unrecognized one), print directions
         instead of starting a game """
     if argv is None:
@@ -125,14 +162,14 @@ def main(argv=None):
     args = list(argv)
     # argv normally starts with the program name (sys.argv); drop it if
     # present, but allow callers to pass just ["human"] / ["ai"] instead
-    if args and args[0].strip().lower() not in ("human", "ai"):
+    if args and args[0].strip().lower() not in ("human", "ai", "rl"):
         args = args[1:]
 
     controller = args[0].strip().lower() if len(args) == 1 else None
     if controller in ("-h", "--help", "help"):
         print_directions()
         return
-    if controller not in ("human", "ai"):
+    if controller not in ("human", "ai", "rl"):
         if args:
             print(f"Unknown argument: {' '.join(args)}")
         print_directions()
@@ -140,6 +177,8 @@ def main(argv=None):
 
     if controller == "human":
         play_ai_vs_human(human=PLAYER_1)
+    elif controller == "rl":
+        play_rl_vs_ai()
     else:
         play_ai_vs_ai()
 
