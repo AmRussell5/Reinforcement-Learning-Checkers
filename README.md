@@ -10,8 +10,18 @@ This project teaches a computer program to play checkers using reinforcement lea
 ### Repository
 The repository contains:
 1. A complete checkers game engine that enforces the rules of American checkers.
-2. A text-based interface where a human can play against an AI opponent.
+2. A text-based interface where an argument selects who controls player 1: `python main.py human` lets a human play player 1 against the AI, `python main.py ai` lets the AI control both players (AI vs. AI) so a full game plays itself move by move, and `python main.py rl` lets a reinforcement-learning agent control player 1. Running with no argument prints directions.
 3. The learning agent(s) and the evaluation tools used to measure how well they play (see Project Status).
+
+### Training the RL agent
+`rl_agent.py` contains a PyTorch value network that learns a checkers evaluation function with temporal-difference (TD(λ)) learning from self-play, using only the final game outcome (+1 win / −1 loss / 0 draw) as reward — no hand-written strategy. Boards are encoded canonically from the perspective of the player to move (own/opponent men and kings on a 4×8×8 input), and the trained network plugs into the existing alpha-beta search in place of the hand heuristic.
+
+Train it (PyTorch required; CPU is sufficient) with:
+```
+python train_rl.py            # 1000 self-play episodes, saves rl_weights.pt
+python train_rl.py --episodes 200 --lambda 0.7
+```
+Then play player 1 with the learned evaluation against the hand-heuristic AI (player 2) using `python main.py rl`. If no trained weights are found, that mode prints these instructions instead of starting a game. In testing, the agent trained for 1000 episodes won roughly 80% of games against a random-move player (from either side) and drew sample games against the hand-heuristic minimax.
 
 
 ### Goal
