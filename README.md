@@ -10,7 +10,7 @@ This project teaches a computer program to play checkers using reinforcement lea
 ### Repository
 The repository contains:
 1. A complete checkers game engine that enforces the rules of American checkers.
-2. A text-based interface where an argument selects who controls player 1: `python main.py human` lets a human play player 1 against the AI, `python main.py ai` lets the AI control both players (AI vs. AI) so a full game plays itself move by move, and `python main.py rl` lets a reinforcement-learning agent control player 1. Running with no argument prints directions.
+2. A text-based interface where two arguments select who controls each player: `python main.py <player 1 type> <player 2 type>`. Each type is one of `human` (a person picks each move), `heuristic` (alpha-beta search with the hand heuristic), `rl` (alpha-beta search with the learned RL evaluation), or `random` (a legal move picked at random) — for example `python main.py human heuristic`, `python main.py heuristic heuristic` (both players heuristic, so a full game plays itself move by move), `python main.py rl rl` (both players RL), or `python main.py random heuristic`. Running with no argument, one argument, or an unrecognized type prints directions.
 3. The learning agent(s) and the evaluation tools used to measure how well they play (see Project Status).
 
 ### Training the RL agent
@@ -21,7 +21,7 @@ Train it (PyTorch required; CPU is sufficient) with:
 python train_rl.py            # 1000 self-play episodes, saves rl_weights.pt
 python train_rl.py --episodes 200 --lambda 0.7
 ```
-Then play player 1 with the learned evaluation against the hand-heuristic AI (player 2) using `python main.py rl`. If no trained weights are found, that mode prints these instructions instead of starting a game. In testing, the agent trained for 1000 episodes won roughly 80% of games against a random-move player (from either side) and drew sample games against the hand-heuristic minimax.
+Then play with the learned evaluation using `python main.py rl heuristic` (player 1 RL vs. player 2 heuristic), `python main.py rl rl` (both players RL), or any other combination such as `python main.py rl random`. If no trained weights are found, modes using an `rl` player print these instructions instead of starting a game. In testing, the agent trained for 1000 episodes won roughly 80% of games against a random-move player (from either side) and drew sample games against the hand-heuristic minimax.
 
 
 ### Goal
