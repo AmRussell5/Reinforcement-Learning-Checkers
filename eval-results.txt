@@ -1,0 +1,85 @@
+wins:losses:draws aginst random player:
+10) 85:336:79
+20) 108:344:48
+30) 176:270:54
+40) 155:253:92
+50) 210:207:83
+60) 286:157:57
+70) 327:93:80
+80) 365:64:71
+90) 428:42:30
+100) 473:9:18
+110) 481:9:10
+120) 497:1:2
+130) 489:3:8
+140) 494:0:6
+150) 500:0:0
+
+round robin results:
+100 vs 200 - draw
+100 vs 300 - draw
+100 vs 400 - p2 wins
+100 vs 500 - p2 wins
+100 vs 600 - p2 wins
+100 vs 700 - draw
+100 vs 800 - draw
+100 vs 900 - p2 wins
+100 vs 1000 - p2 wins
+200 vs 300 - draw
+200 vs 400 - draw
+200 vs 500 - draw
+200 vs 600 - draw
+200 vs 700 - draw
+200 vs 800 - draw
+200 vs 900 - p2 wins
+200 vs 1000 - p2 wins
+300 vs 400 - draw
+300 vs 500 - draw
+300 vs 600 - draw
+300 vs 700 - draw
+300 vs 800 - draw
+300 vs 900 - p2 wins
+300 vs 1000 - p2 wins
+400 vs 500 - draw
+400 vs 600 - p2 wins
+400 vs 700 - draw
+400 vs 800 - draw
+400 vs 900 - draw
+400 vs 1000 - draw
+500 vs 600 - p1 wins
+500 vs 700 - draw
+500 vs 800 - p1 wins
+500 vs 900 - p2 wins
+500 vs 1000 - p1 wins
+600 vs 700 - draw
+600 vs 800 - draw
+600 vs 900 - draw
+600 vs 1000 - draw
+700 vs 800 - draw
+700 vs 900 - p2 wins
+700 vs 1000 - p2 wins
+800 vs 900 - draw
+800 vs 1000 - draw
+900 vs 1000 - draw
+100 vs heuristic - p2 wins
+200 vs heuristic - p2 wins
+300 vs heuristic - draw
+400 vs heuristic - p1 wins
+500 vs heuristic - p2 wins
+600 vs heuristic - p2 wins
+700 vs heuristic - p2 wins
+800 vs heuristic - draw
+900 vs heuristic - p1 wins
+1000 vs heuristic - draw
+
+wins-losses-draws:
+100: 0-6-4
+200: 0-3-7
+300: 0-2-8
+400: 2-1-7
+500: 4-2-4
+600: 2-2-6
+700: 0-3-7
+800: 0-1-9
+900: 6-0-4
+1000: 4-1-5
